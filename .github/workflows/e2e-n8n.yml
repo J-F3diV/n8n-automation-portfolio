@@ -1,0 +1,71 @@
+name: E2E on real n8n
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cases/n8n-execution-health-digest/**'
+      - 'tests/e2e-n8n/**'
+      - '.github/workflows/e2e-n8n.yml'
+  pull_request:
+    paths:
+      - 'cases/n8n-execution-health-digest/**'
+      - 'tests/e2e-n8n/**'
+      - '.github/workflows/e2e-n8n.yml'
+  schedule:
+    - cron: '0 6 * * 1'   # weekly: catch breakage from the pinned image disappearing or API drift
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health-digest:
+    name: health digest on n8n ${{ matrix.n8n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        n8n: ['2.49.8']
+    env:
+      N8N_URL: http://127.0.0.1:5679
+      E2E_DIR: /tmp/n8n-e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Start local mock receiver
+        run: |
+          nohup node tests/e2e-n8n/mock.cjs > /tmp/mock.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8799/hooks >/dev/null && break; sleep 0.5; done
+
+      - name: Start disposable n8n ${{ matrix.n8n }}
+        run: |
+          mkdir -p "$E2E_DIR/run" && chmod -R 777 "$E2E_DIR"
+          docker run -d --name n8n --network host \
+            -v "$E2E_DIR:$E2E_DIR" \
+            -e N8N_PORT=5679 -e N8N_LISTEN_ADDRESS=127.0.0.1 -e N8N_RUNNERS_BROKER_PORT=5691 \
+            -e N8N_SECURE_COOKIE=false -e N8N_DIAGNOSTICS_ENABLED=false \
+            -e N8N_PERSONALIZATION_ENABLED=false -e N8N_VERSION_NOTIFICATIONS_ENABLED=false \
+            -e GENERIC_TIMEZONE=UTC \
+            docker.n8n.io/n8nio/n8n:${{ matrix.n8n }}
+          for i in $(seq 1 90); do curl -fsS "$N8N_URL/healthz" >/dev/null 2>&1 && break; sleep 2; done
+          curl -fsS "$N8N_URL/healthz"
+          printf '#!/usr/bin/env bash\nexec docker exec -e N8N_RUNNERS_BROKER_PORT=5692 n8n n8n "$@"\n' > /tmp/n8n-bin && chmod +x /tmp/n8n-bin
+
+      - name: Run E2E scenarios
+        env:
+          N8N_BIN: /tmp/n8n-bin
+          N8N_USER_FOLDER: /home/node/.n8n
+        run: bash tests/e2e-n8n/ci.sh
+
+      - name: Diagnostics on failure
+        if: failure()
+        run: |
+          docker logs n8n --tail 200 || true
+          cat /tmp/mock.log || true
+          ls -la "$E2E_DIR/run" || true
+          tail -n +1 "$E2E_DIR"/run/*.out "$E2E_DIR"/run/*.err 2>/dev/null | head -300 || true

@@ -1,6 +1,6 @@
 # End-to-end harness: n8n health digest on a real n8n
 
-This is how `cases/n8n-execution-health-digest` was verified on **n8n 2.49.8** (2026-12-06). It runs against a throwaway local n8n, never against a real instance. It is manual, not part of CI, because it needs a full n8n install.
+This is how `cases/n8n-execution-health-digest` was verified on **n8n 2.49.8** (2026-12-06). It runs against a throwaway local n8n, never against a real instance. It runs automatically in GitHub Actions (`.github/workflows/e2e-n8n.yml`, official `n8nio/n8n` image) on changes to the template or harness, weekly, and on demand. The steps below reproduce it locally.
 
 ## 1. Start a disposable n8n and the local receiver
 
@@ -25,9 +25,17 @@ node tests/e2e-n8n/setup.mjs      # owner@example.test + API key -> /tmp/n8n-e2e
 node tests/e2e-n8n/fixtures.mjs   # 2 failing + 1 hanging synthetic workflows, n8nApi credential
 ```
 
-If webhook calls in `fixtures.mjs` return 404, the workflows were not registered yet; call the `/webhook/tpl-fail-a`, `tpl-fail-b`, `tpl-hang` paths again.
+`setup.mjs` waits until the public API is mounted (`/healthz` answers earlier); `fixtures.mjs` retries webhook calls until freshly activated workflows are registered. Use a fresh `N8N_USER_FOLDER` per run: `setup.mjs` creates the owner once.
 
 ## 3. Run scenarios
+
+All CI scenarios with assertions in one go:
+
+```sh
+N8N_URL=http://127.0.0.1:5679 bash tests/e2e-n8n/ci.sh
+```
+
+Or single cases:
 
 ```sh
 tests/e2e-n8n/run_case.sh issues tplCase001 "{'stuckAfterMinutes': 0.5}"

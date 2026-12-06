@@ -1,6 +1,6 @@
 # n8n Automation Portfolio
 
-[![Regression tests](https://github.com/J-F3diV/n8n-automation-portfolio/actions/workflows/tests.yml/badge.svg)](https://github.com/J-F3diV/n8n-automation-portfolio/actions/workflows/tests.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Regression tests](https://github.com/J-F3diV/n8n-automation-portfolio/actions/workflows/tests.yml/badge.svg)](https://github.com/J-F3diV/n8n-automation-portfolio/actions/workflows/tests.yml) [![E2E on real n8n](https://github.com/J-F3diV/n8n-automation-portfolio/actions/workflows/e2e-n8n.yml/badge.svg)](https://github.com/J-F3diV/n8n-automation-portfolio/actions/workflows/e2e-n8n.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 Self-initiated synthetic demos, not client work or production deployments.
 

@@ -77,4 +77,4 @@ Running longer than 0.5 min: 1
 | 5 recent + 235 older failures, short window | Stopped after 1 page, 5 counted |
 | Invalid API key | `error` at **Fetch failed executions** ("Authorization failed"), nothing sent |
 
-Not tested: n8n Cloud, Postgres or queue mode, real Slack/Discord/Mattermost endpoints (only the payload shape was checked against a local receiver), and the actual retry count of the webhook node. The reproducible harness is in [`tests/e2e-n8n`](../../tests/e2e-n8n); fast offline checks of the digest logic run in CI (`tests/health-digest.test.cjs`).
+Not tested: n8n Cloud, Postgres or queue mode, real Slack/Discord/Mattermost endpoints (only the payload shape was checked against a local receiver), and the actual retry count of the webhook node. Five of these scenarios (failures + stuck, quiet, always-notify, Discord field, webhook 500) also run in GitHub Actions against the official n8n Docker image ([`e2e-n8n.yml`](../../.github/workflows/e2e-n8n.yml)). The harness is in [`tests/e2e-n8n`](../../tests/e2e-n8n); fast offline checks of the digest logic run in CI (`tests/health-digest.test.cjs`).
