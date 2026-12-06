@@ -3,8 +3,10 @@
 Run from repository root with Node 22+ (actually verified on v26.13.0):
 
 ```sh
-node --test tests/regression.test.cjs
+node --test tests/*.test.cjs
 ```
+
+`health-digest.test.cjs` covers the digest logic of `cases/n8n-execution-health-digest` (grouping, window, stuck threshold, self-exclusion, truncation, template hygiene). That case also has real n8n E2E evidence: see `e2e-n8n/`.
 
 No dependencies to install. Only ephemeral `127.0.0.1` HTTP listeners are used; all model responses, lead records and errors are synthetic. `tests/support/mock-api.cjs` can also be run directly on loopback port 8787 for an isolated manual setup. It is not a persistent CRM.
 

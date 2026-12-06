@@ -1,0 +1,410 @@
+{
+  "name": "Daily n8n health digest: failed and stuck executions",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily n8n health digest: failed and stuck executions\n\n### How it works\nThis workflow helps people who run a self-hosted or cloud n8n instance notice problems before users do. Once a day it reads the n8n public API, collects executions that failed during the lookback window and executions that have been in the running state for longer than a threshold (typical after a crash, a restart or a hung HTTP call). It groups failures by workflow, adds links to the latest failed execution, and posts one short digest to a chat webhook. Quiet days produce no message unless you change that in Config.\n\n### Setup\n1. In n8n, create an API key (Settings > n8n API) and an **n8n API** credential with the base URL `https://your-n8n-host/api/v1`.\n2. Select that credential in the three API nodes.\n3. In **Config**, set `n8nBaseUrl` (without `/api/v1`), the chat webhook URL and the text field name: `text` for Slack, Mattermost or Google Chat, `content` for Discord.\n4. Run the workflow once manually and check the message, then activate it.\n\n### Customization\nChange the schedule, the lookback window, the stuck threshold or the number of listed items in Config. Point the last node to e-mail or Telegram instead of a webhook if you prefer.\n\n### Limits\nReads at most 20 API pages (2,000 executions) per status. Executions pruned by n8n are not counted. The API key can read all workflows of its owner; keep it private.",
+        "height": 760,
+        "width": 560
+      },
+      "id": "761f4b44-3cb9-58d5-84fe-c43bd62d5c85",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Schedule and settings\nRuns daily. All values you need to change are in Config.",
+        "height": 340,
+        "width": 440,
+        "color": 7
+      },
+      "id": "d4c3f69c-a767-5d0a-9055-9d57a934db2a",
+      "name": "Section: schedule and settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -160,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Read the n8n API\nFailed executions inside the lookback window, all running executions, and workflow names for readable output.",
+        "height": 340,
+        "width": 700,
+        "color": 7
+      },
+      "id": "a8779c02-54dc-59cb-a66c-481c5ae8f5a7",
+      "name": "Section: read the n8n API",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        320,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Build the digest and notify\nOne message per run. Nothing is sent on quiet days unless onlyNotifyOnIssues is false.",
+        "height": 440,
+        "width": 700,
+        "color": 7
+      },
+      "id": "84cb40ec-11fa-529a-b04f-e9a38beefb94",
+      "name": "Section: report and notify",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        -60
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "f3f0e980-6100-59fa-a824-b79295aae0fd",
+      "name": "Every day at 08:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "18b6fc91-7a37-5906-8047-e1597cd5e645",
+              "name": "n8nBaseUrl",
+              "value": "https://n8n.example.com",
+              "type": "string"
+            },
+            {
+              "id": "632cf702-0f81-5242-8e32-14437ddac890",
+              "name": "instanceName",
+              "value": "Production n8n",
+              "type": "string"
+            },
+            {
+              "id": "93f64392-492f-5612-821d-0ed16834babc",
+              "name": "lookbackHours",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "5e92c31b-7c28-57a9-8889-37bbe5c7f6d5",
+              "name": "stuckAfterMinutes",
+              "value": 60,
+              "type": "number"
+            },
+            {
+              "id": "f11a95fd-7982-53e3-9b55-cddde86007d3",
+              "name": "maxListedItems",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "95e3beb9-6e7e-5a7e-866a-0bd5cf103265",
+              "name": "notifyWebhookUrl",
+              "value": "https://hooks.example.com/REPLACE_ME",
+              "type": "string"
+            },
+            {
+              "id": "14863efa-5108-5645-8a04-79cf2a5c69d0",
+              "name": "webhookTextField",
+              "value": "text",
+              "type": "string"
+            },
+            {
+              "id": "eeeba533-1a96-5517-82cd-b6ac55c47829",
+              "name": "onlyNotifyOnIssues",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "83c0e496-1fec-51f4-ba97-f9d4dceaaa8a",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        120,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.n8nBaseUrl.replace(/\\/+$/, '') }}/api/v1/executions?status=error&limit=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "n8nApi",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "cursor",
+                    "value": "={{ $response.body.nextCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextCursor || ($response.body.data.length > 0 && Date.parse($response.body.data[$response.body.data.length - 1].startedAt) < Date.now() - $('Config').first().json.lookbackHours * 3600000) }}",
+              "limitPagesFetched": true,
+              "maxRequests": 20
+            }
+          }
+        }
+      },
+      "id": "ab0751d7-2a26-5eed-9b38-35a449c6051c",
+      "name": "Fetch failed executions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        380,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Config').first().json.n8nBaseUrl.replace(/\\/+$/, '') }}/api/v1/executions?status=running&limit=100",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "n8nApi",
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "cursor",
+                    "value": "={{ $response.body.nextCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.nextCursor }}",
+              "limitPagesFetched": true,
+              "maxRequests": 20
+            }
+          }
+        }
+      },
+      "id": "b7b0cb4e-7014-5545-94e4-199d4b39695c",
+      "name": "Fetch running executions",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        620,
+        100
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "filters": {},
+        "requestOptions": {}
+      },
+      "id": "09a3503e-540f-5708-8fce-c906b0d06aea",
+      "name": "Get workflow names",
+      "type": "n8n-nodes-base.n8n",
+      "typeVersion": 1,
+      "position": [
+        860,
+        100
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds one digest from the API pages fetched earlier in this run.\nconst cfg = $('Config').first().json;\nconst now = Date.now();\nconst lookbackHours = Number(cfg.lookbackHours);\nconst stuckAfterMinutes = Number(cfg.stuckAfterMinutes);\nconst maxListed = Math.max(1, Number(cfg.maxListedItems) || 10);\nif (!Number.isFinite(lookbackHours) || lookbackHours <= 0) throw new Error('Config: lookbackHours must be a positive number');\nif (!Number.isFinite(stuckAfterMinutes) || stuckAfterMinutes <= 0) throw new Error('Config: stuckAfterMinutes must be a positive number');\n\nconst base = String(cfg.n8nBaseUrl || '').trim().replace(/\\/+$/, '');\nconst since = now - lookbackHours * 3600000;\nconst stuckMs = stuckAfterMinutes * 60000;\n\n// Each HTTP item is one API page: { data: [...], nextCursor }.\nconst rows = (nodeName) => $(nodeName).all().flatMap((item) => (Array.isArray(item.json.data) ? item.json.data : []));\nconst uniqueById = (list) => [...new Map(list.map((e) => [String(e.id), e])).values()];\n\nconst names = {};\nfor (const item of $('Get workflow names').all()) {\n  if (item.json && item.json.id !== undefined) names[String(item.json.id)] = item.json.name;\n}\nconst label = (id) => names[String(id)] || `Workflow ${id}`;\nconst link = (e) => (base ? `${base}/workflow/${e.workflowId}/executions/${e.id}` : `execution ${e.id}`);\nconst ageMinutes = (e) => Math.round((now - Date.parse(e.startedAt)) / 60000);\n\nconst failed = uniqueById(rows('Fetch failed executions')).filter((e) => Date.parse(e.startedAt) >= since);\n// The digest's own run is also \"running\" right now; never report it.\nconst stuck = uniqueById(rows('Fetch running executions'))\n  .filter((e) => String(e.id) !== String($execution.id))\n  .filter((e) => Number.isFinite(Date.parse(e.startedAt)) && now - Date.parse(e.startedAt) >= stuckMs)\n  .sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));\n\nconst byWorkflow = new Map();\nfor (const e of failed) {\n  const key = String(e.workflowId);\n  const g = byWorkflow.get(key) || { workflowId: key, name: label(key), failures: 0, last: e };\n  g.failures += 1;\n  if (Date.parse(e.startedAt) > Date.parse(g.last.startedAt)) g.last = e;\n  byWorkflow.set(key, g);\n}\nconst failingWorkflows = [...byWorkflow.values()].sort((a, b) => b.failures - a.failures || a.name.localeCompare(b.name));\n\nconst instance = cfg.instanceName || base || 'n8n';\nconst lines = [`n8n health digest for ${instance} (last ${lookbackHours} h)`];\nif (!failed.length && !stuck.length) {\n  lines.push('No failed executions and no executions stuck longer than ' + stuckAfterMinutes + ' min.');\n} else {\n  lines.push(`Failed executions: ${failed.length} in ${failingWorkflows.length} workflow(s)`);\n  for (const g of failingWorkflows.slice(0, maxListed)) {\n    lines.push(`- ${g.name}: ${g.failures} failure(s), latest ${g.last.startedAt} - ${link(g.last)}`);\n  }\n  if (failingWorkflows.length > maxListed) lines.push(`- ...and ${failingWorkflows.length - maxListed} more workflow(s)`);\n  lines.push(`Running longer than ${stuckAfterMinutes} min: ${stuck.length}`);\n  for (const e of stuck.slice(0, maxListed)) {\n    lines.push(`- ${label(e.workflowId)}: running for ${ageMinutes(e)} min - ${link(e)}`);\n  }\n  if (stuck.length > maxListed) lines.push(`- ...and ${stuck.length - maxListed} more execution(s)`);\n}\n\nconst issueCount = failed.length + stuck.length;\nreturn [{\n  json: {\n    shouldNotify: issueCount > 0 || cfg.onlyNotifyOnIssues === false,\n    issueCount,\n    failedCount: failed.length,\n    stuckCount: stuck.length,\n    failingWorkflows: failingWorkflows.map((g) => ({ workflowId: g.workflowId, name: g.name, failures: g.failures, latestExecutionId: String(g.last.id), latestStartedAt: g.last.startedAt })),\n    stuckExecutions: stuck.map((e) => ({ executionId: String(e.id), workflowId: String(e.workflowId), name: label(e.workflowId), startedAt: e.startedAt, runningMinutes: ageMinutes(e) })),\n    text: lines.join('\\n'),\n  },\n}];\n"
+      },
+      "id": "d1e605e9-a686-5e5e-a139-67de26486d48",
+      "name": "Build health digest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "02c9126f-6371-578b-9a9d-a7babc95129c",
+              "leftValue": "={{ $json.shouldNotify }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "c2986686-e409-57e1-be78-93964c78cfce",
+      "name": "Anything to report?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.notifyWebhookUrl }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ [$('Config').first().json.webhookTextField || 'text']: $json.text }) }}",
+        "options": {}
+      },
+      "id": "3e103d77-3a10-584e-9c6f-f3a34bab1b18",
+      "name": "Send digest to chat webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1580,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {},
+      "id": "fdf1bb55-807b-547c-8794-32a06701fb50",
+      "name": "Quiet day, nothing sent",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        220
+      ]
+    }
+  ],
+  "connections": {
+    "Every day at 08:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Fetch failed executions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch failed executions": {
+      "main": [
+        [
+          {
+            "node": "Fetch running executions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch running executions": {
+      "main": [
+        [
+          {
+            "node": "Get workflow names",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get workflow names": {
+      "main": [
+        [
+          {
+            "node": "Build health digest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build health digest": {
+      "main": [
+        [
+          {
+            "node": "Anything to report?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to report?": {
+      "main": [
+        [
+          {
+            "node": "Send digest to chat webhook",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Quiet day, nothing sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

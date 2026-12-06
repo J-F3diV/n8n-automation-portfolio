@@ -160,7 +160,7 @@ test('F03 F10 F11 documentation limits claims and supplies exact runnable setup'
   const docs=read('cases/ai-knowledge-base-assistant/README.md');
   for(const text of ['not fact checking','not medical triage','Authorization','Bearer','host.docker.internal','qwen3:8b','continueErrorOutput','errorWorkflow','not n8n E2E']) assert.ok(docs.includes(text),text);
   const main=read('README.md');
-  for(const text of ['node --test tests/regression.test.cjs','broken-workflow.json','fixed-workflow.json','No n8n runtime version has been verified']) assert.ok(main.includes(text),text);
+  for(const text of ['node --test tests/*.test.cjs','broken-workflow.json','fixed-workflow.json','No n8n runtime version has been verified']) assert.ok(main.includes(text),text);
   const leads=read('cases/webhook-api-lead-routing/README.md');
   for(const text of ['node tests/support/mock-api.cjs','saved','crmId','notificationId','idempotency']) assert.ok(leads.includes(text),text);
 });
