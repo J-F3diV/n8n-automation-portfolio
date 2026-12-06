@@ -4,6 +4,13 @@ const B = process.env.N8N_URL || 'http://127.0.0.1:5679';
 const STATE = process.env.E2E_DIR || '/tmp/n8n-e2e';
 fs.mkdirSync(STATE, { recursive: true });
 const owner = { email: 'owner@example.test', firstName: 'Test', lastName: 'Owner', password: 'Test-Owner-12345' };
+// /healthz answers before the REST and public API routes are mounted; wait for them.
+for (let i = 0; ; i++) {
+  const s = await fetch(B + '/api/v1/workflows').then((r) => r.status).catch(() => 0);
+  if (s === 401) break;
+  if (i > 120) throw new Error('n8n public API did not become ready (last status ' + s + ')');
+  await new Promise((r) => setTimeout(r, 1000));
+}
 async function j(r) { const t = await r.text(); try { return JSON.parse(t); } catch { return t; } }
 let r = await fetch(B + '/rest/owner/setup', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(owner) });
 console.error('owner/setup', r.status);

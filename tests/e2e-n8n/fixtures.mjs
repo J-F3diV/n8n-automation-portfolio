@@ -28,8 +28,14 @@ for (const [name, path, node, calls] of [
   await api('POST', `/workflows/${w.id}/activate`);
   created[name] = w.id;
   for (let i = 0; i < calls; i++) {
-    const r = await fetch(`${B}/webhook/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"synthetic":true}' });
-    console.log(name, 'call', i + 1, r.status);
+    // A freshly activated webhook can answer 404 for a moment; retry until it is registered.
+    let status = 0;
+    for (let attempt = 0; attempt < 20 && status !== 200; attempt++) {
+      if (attempt) await new Promise((s) => setTimeout(s, 500));
+      status = (await fetch(`${B}/webhook/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"synthetic":true}' })).status;
+    }
+    if (status !== 200) throw new Error(`${path}: webhook never became available (last status ${status})`);
+    console.log(name, 'call', i + 1, status);
   }
 }
 const cred = await api('POST', '/credentials', { name: 'n8n account', type: 'n8nApi', data: { apiKey, baseUrl: `${B}/api/v1` } });

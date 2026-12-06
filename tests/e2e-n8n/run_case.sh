@@ -1,6 +1,6 @@
-#!/bin/zsh
+#!/usr/bin/env bash
 # usage: run_case.sh <caseName> <wfId> <python-dict-of-config-overrides>
-set -u
+set -uo pipefail
 CASE=$1; WFID=$2; OVR=$3
 H=$(cd "$(dirname "$0")" && pwd); STATE=${E2E_DIR:-/tmp/n8n-e2e}; mkdir -p $STATE/run
 : ${N8N_BIN:?set N8N_BIN to the n8n executable}
@@ -23,8 +23,13 @@ for n in wf['nodes']:
             if a['name'] in defaults: a['value'] = defaults[a['name']]
 json.dump([wf], open(f'{ST}/run/{case}.json', 'w'), indent=1)
 EOF
-export N8N_RUNNERS_BROKER_PORT=5692 N8N_DIAGNOSTICS_ENABLED=false GENERIC_TIMEZONE=Europe/Berlin N8N_LOG_LEVEL=warn
-"$N8N_BIN" import:workflow --input=$STATE/run/$CASE.json 2>&1 | grep -viE "migration|deprecat" | tail -2
+export N8N_RUNNERS_BROKER_PORT=5692 N8N_DIAGNOSTICS_ENABLED=false GENERIC_TIMEZONE=Europe/Berlin
+# The CLI shares the SQLite file with the running server; retry briefly if it is busy.
+for attempt in 1 2 3 4 5; do
+  out=$("$N8N_BIN" import:workflow --input=$STATE/run/$CASE.json 2>&1) && grep -q "Successfully imported" <<<"$out" && break
+  echo "import attempt $attempt failed: $(tail -3 <<<"$out")" >&2; sleep 3
+done
+grep -q "Successfully imported" <<<"$out" || { echo "import of $CASE failed" >&2; exit 1; }
 node "$H/run.mjs" $WFID > $STATE/run/$CASE.out 2> $STATE/run/$CASE.err
 echo "result: $STATE/run/$CASE.out"
 echo "exit=$?"
