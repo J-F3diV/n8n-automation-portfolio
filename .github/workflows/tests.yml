@@ -28,5 +28,5 @@ jobs:
           for f in $(git ls-files 'cases/**/*.json'); do
             node -e "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8'))" "$f" || exit 1
           done
-      - name: Run regression tests
-        run: node --test tests/regression.test.cjs
+      - name: Run tests
+        run: node --test tests/*.test.cjs

@@ -30,6 +30,7 @@ not real integrations. The workflow is derived from
 | Lead intake | `cases/webhook-api-lead-routing/workflow.json` |
 | Intentionally broken order example | `cases/workflow-troubleshooting/broken-workflow.json` |
 | Validated order example | `cases/workflow-troubleshooting/fixed-workflow.json` |
+| Daily n8n health digest (failed + stuck executions), **tested on n8n 2.49.8** | `cases/n8n-execution-health-digest/workflow.json` |
 
 In n8n use Workflows -> Import from File. All exports are inactive. Follow the case README before any isolated test activation; do not activate against real accounts or production data. The assistant alternatives share `dental-chat-demo`: select one, or change paths before activating both. Replace credentials and placeholder API URLs explicitly. Use a disposable, authenticated test environment; exported public webhooks do not provide authentication, rate limiting or a data-retention policy.
 
@@ -38,11 +39,11 @@ In n8n use Workflows -> Import from File. All exports are inactive. Follow the c
 Requires Node.js 22+; verified locally with Node v26.13.0 and in CI on Node 22 and 24. No npm dependencies, credentials, AI, or external APIs are needed:
 
 ```sh
-node --test tests/regression.test.cjs
+node --test tests/*.test.cjs
 ```
 
 Tests read the actual exported `jsCode` from JSON and execute it in `node:vm` with synthetic `$json` and prior-item mocks. Local HTTP tests bind only `127.0.0.1` on an ephemeral port and close their servers. Topology and error configuration assertions are static. The harness evaluates the actual HTTP body expressions with a small VM context, not n8n's expression engine. The controlled HTTP timeout probe uses Node fetch and then invokes the fallback Code directly; it does not prove n8n's runtime timeout dispatch.
 
-**No n8n runtime version has been verified** for these changes. No import, activation, webhook status, item linking, branch scheduling, or model generation has been tested in n8n. These are not n8n E2E tests. Historical execution IDs and a prior T01–T15 matrix are not backed by execution exports in this repository and are not used as current evidence.
+**No n8n runtime version has been verified** for the other cases. Exception: [`cases/n8n-execution-health-digest`](cases/n8n-execution-health-digest) was imported and run end to end on n8n 2.49.8; see its README and [`tests/e2e-n8n`](tests/e2e-n8n). For those cases, no import, activation, webhook status, item linking, branch scheduling, or model generation has been tested in n8n, and their tests are not n8n E2E tests. Historical execution IDs and a prior T01–T15 matrix are not backed by execution exports in this repository and are not used as current evidence.
 
 Read each case README for its input contract, setup and limits. Use synthetic data only; response sanitization does not remove upstream requests or n8n execution history.
